@@ -1,0 +1,14 @@
+{
+  "name": "ai-compute-center",
+  "version": "1.0.0",
+  "description": "AI 算力中心：零依赖的暗色运维监控大屏示例，含本机硬件遥测接口与明确标注的演示数据模式。",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check app.js && node --check server.js"
+  }
+}

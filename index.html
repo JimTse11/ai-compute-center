@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AI 算力中心：零依赖的暗色运维监控大屏示例，含本机硬件遥测接口与明确标注的演示数据模式。">
+  <title>AI 算力中心</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+      <div>
+        <h1>AI 算力中心</h1>
+        <p>多智能体席位与本机硬件遥测</p>
+      </div>
+    </div>
+    <div class="topbar-meta">
+      <span id="sourceBadge" class="source-badge is-demo" role="status">演示数据 · 正在连接本机接口</span>
+      <div class="clock" aria-label="当前时间">
+        <strong id="clockTime">--:--:--</strong>
+        <span id="clockDate">----年--月--日</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="layout">
+    <!-- 左：硬件遥测 -->
+    <section class="panel telemetry" aria-labelledby="telemetryTitle">
+      <div class="panel-head">
+        <h2 id="telemetryTitle">硬件遥测</h2>
+        <span id="sampledAt" class="panel-note">尚未采样</span>
+      </div>
+
+      <div class="telemetry-grid">
+        <div class="telemetry-item">
+          <span class="label">CPU 总占用</span>
+          <strong id="cpuTotal">--%</strong>
+          <span id="cpuCores" class="sub">-- 核</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="label">可用内存</span>
+          <strong id="memAvailable">--</strong>
+          <span id="memTotal" class="sub">总计 --</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="label">进程占用</span>
+          <strong id="memProcess">--</strong>
+          <span class="sub">全部进程常驻内存合计</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="label">系统温度</span>
+          <strong id="temperature">--</strong>
+          <span class="sub">无传感器时显示暂无</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="label">磁盘使用</span>
+          <strong id="diskUsed">--%</strong>
+          <span id="diskDetail" class="sub">根分区 --</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="label">运行时长</span>
+          <strong id="uptime">--</strong>
+          <span class="sub">自系统启动</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="label">网络接收</span>
+          <strong id="netRx">--</strong>
+          <span class="sub">全部非回环接口</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="label">网络发送</span>
+          <strong id="netTx">--</strong>
+          <span class="sub">全部非回环接口</span>
+        </div>
+      </div>
+
+      <h3 class="section-title">CPU 分核占用</h3>
+      <div id="coreBars" class="core-bars" aria-label="CPU 分核占用条"></div>
+
+      <h3 class="section-title">内存口径</h3>
+      <div class="memory-bar" role="img" aria-label="可用内存与进程占用占总内存的比例">
+        <span id="memProcessBar" class="memory-process"></span>
+        <span id="memAvailableBar" class="memory-available"></span>
+      </div>
+      <div class="memory-legend">
+        <span><i class="dot dot-process"></i>进程占用 <b id="memProcessPct">--%</b></span>
+        <span><i class="dot dot-available"></i>可用内存 <b id="memAvailablePct">--%</b></span>
+      </div>
+      <p class="hint">口径说明：以“可用内存 + 进程占用”观察压力，不用宿主机已用百分比吓人；缓存可回收部分计入可用。</p>
+
+      <h3 class="section-title">内存占用 Top 进程</h3>
+      <ol id="topProcesses" class="process-list"></ol>
+    </section>
+
+    <!-- 中：模型拓扑 / 席位 + 趋势 -->
+    <section class="panel topology" aria-labelledby="topologyTitle">
+      <div class="panel-head">
+        <h2 id="topologyTitle">模型拓扑 · 席位</h2>
+        <span class="panel-note">示例席位，点击查看详情</span>
+      </div>
+
+      <div class="hub" aria-hidden="true">
+        <span class="hub-ring"></span>
+        <span class="hub-core">调度<br>中枢</span>
+      </div>
+      <div id="seatGrid" class="seat-grid"></div>
+
+      <div class="legend" aria-label="席位状态图例">
+        <span><i class="status-dot status-online"></i>在线</span>
+        <span><i class="status-dot status-busy"></i>忙碌</span>
+        <span><i class="status-dot status-standby"></i>待命</span>
+        <span><i class="status-dot status-offline"></i>离线</span>
+        <span><i class="status-dot status-unknown"></i>未知</span>
+      </div>
+
+      <div class="trend-head">
+        <h3 class="section-title">CPU / 进程内存趋势</h3>
+        <div class="trend-legend">
+          <span><i class="line line-cpu"></i>CPU %</span>
+          <span><i class="line line-mem"></i>进程内存 %</span>
+        </div>
+      </div>
+      <canvas id="trendCanvas" class="trend" height="180" aria-label="CPU 与进程内存占用趋势图"></canvas>
+    </section>
+
+    <!-- 右：日志 / 告警 -->
+    <section class="panel logs" aria-labelledby="logsTitle">
+      <div class="panel-head">
+        <h2 id="logsTitle">实时日志</h2>
+        <span class="panel-note">示例事件流</span>
+      </div>
+      <ul id="logList" class="log-list" aria-live="polite"></ul>
+
+      <h3 class="section-title">告警</h3>
+      <ul id="alertList" class="alert-list"></ul>
+    </section>
+
+    <!-- 底部七张指标卡 -->
+    <section class="metrics" aria-label="核心指标">
+      <div id="metricGrid" class="metric-grid"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>零依赖示例工程 · 演示数据与真实采样严格区分标注</span>
+    <span>监控接口默认仅监听本机回环地址</span>
+  </footer>
+
+  <!-- 抽屉详情 -->
+  <div id="drawerScrim" class="drawer-scrim" hidden></div>
+  <aside id="drawer" class="drawer" aria-labelledby="drawerTitle" aria-hidden="true">
+    <div class="drawer-head">
+      <div>
+        <span id="drawerKicker" class="drawer-kicker">详情</span>
+        <h2 id="drawerTitle">—</h2>
+      </div>
+      <button id="drawerClose" class="drawer-close" type="button" aria-label="关闭详情">×</button>
+    </div>
+    <div id="drawerBody" class="drawer-body"></div>
+  </aside>
+
+  <script src="app.js"></script>
+</body>
+</html>
